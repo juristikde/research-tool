@@ -285,6 +285,41 @@
   html[data-anim=off] *, html[data-anim=off] *::before, html[data-anim=off] *::after { animation:none !important; transition:none !important; }
   html[data-anim=off] .ephemeral:not(:empty) { opacity:1; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; } }
+
+  /* ---------- Geteilter Kopieren-Button + Menü ---------- */
+  /* Panel darf das Menü nicht abschneiden; die Verlaufslinie folgt per Maske weiter der Rundung */
+  .panel { overflow:visible; }
+  .panel::before { height:22px; padding-top:3px; border-radius:21px 21px 0 0; -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none; }
+  .splitWrap { position:relative; }
+  /* Die ganze Pille bewegt sich wie früher der einzelne Button */
+  .split { position:relative; overflow:hidden; display:flex; border-radius:999px; background:var(--grad); color:var(--accent-fg); box-shadow:var(--glow); transition:transform .3s var(--spring), box-shadow .25s, filter .2s; }
+  .split:has(button:hover:not(:disabled)) { transform:translateY(-2px) scale(1.03); filter:saturate(1.15) brightness(1.05); }
+  .split:has(button:active:not(:disabled)) { transform:scale(.93); transition-duration:.1s; }
+  .split > button.b, .split > button.b:hover:not(:disabled), .split > button.b:active:not(:disabled) { border:0; background:transparent; box-shadow:none; color:inherit; transform:none; filter:none; text-shadow:0 1px 2px rgba(0,0,0,.25); }
+  .split > button.copy { position:static; overflow:visible; flex:1; min-width:0; border-radius:999px 0 0 999px; padding-left:72px; }
+  .split > button.caret { flex:none; width:56px; display:grid; place-items:center; padding:0 4px 0 0; border-radius:0 999px 999px 0; }
+  .split > button.caret::before { content:""; position:absolute; top:9px; bottom:9px; right:55px; width:1px; background:rgba(255,255,255,.6); box-shadow:-1px 0 0 rgba(60,0,40,.22); }
+  .split > button.caret:hover:not(:disabled), .split > button.caret[aria-expanded=true] { background:rgba(255,255,255,.14); }
+  .split > button.b:focus-visible { outline:2px solid #fff; outline-offset:-5px; }
+  .split > button.caret svg { width:20px; height:20px; stroke-width:2.6; }
+  .split > button.caret[aria-expanded=true] svg { transform:rotate(180deg); }
+  .split:has(.copy:disabled) { background:var(--field); color:var(--fg); box-shadow:inset 0 0 0 1px var(--line2); }
+  .split:has(.copy:disabled) .caret::before { background:var(--line2); box-shadow:none; }
+
+  .drum { position:absolute; left:0; right:0; top:calc(100% + 8px); z-index:20; padding:6px; border-radius:22px; background:var(--card); border:1px solid var(--line2); box-shadow:0 18px 40px -10px rgba(0,0,0,.6), var(--glow); perspective:600px; }
+  .drum button { display:flex; align-items:center; gap:12px; width:100%; padding:9px 12px 9px 9px; border:0; border-radius:16px; background:transparent; color:var(--fg); font:inherit; text-align:left; cursor:pointer; transform-origin:50% 0; animation:roll .45s var(--spring) both; }
+  .drum button + button { margin-top:4px; animation-delay:.07s; }
+  .drum button:hover, .drum button:focus-visible { background:var(--accent-soft); }
+  .drum button[aria-checked=true] { background:var(--accent-soft); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent); }
+  .drum .ic { flex:none; width:36px; height:36px; display:grid; place-items:center; border-radius:12px; background:var(--field); color:var(--muted); }
+  .drum [aria-checked=true] .ic { background:var(--grad); color:#fff; }
+  .drum svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .drum .tx { flex:1; min-width:0; }
+  .drum b { display:block; font-size:12.5px; font-weight:800; }
+  .drum small { display:block; font-size:11px; color:var(--muted); }
+  .drum .dotsel { flex:none; width:18px; height:18px; border-radius:50%; border:2px solid var(--line2); }
+  .drum [aria-checked=true] .dotsel { border:5px solid var(--accent); background:#fff; }
+  @keyframes roll { from { opacity:0; transform:rotateX(75deg) translateY(-12px); } to { opacity:1; transform:none; } }
 </style>
 </head>
 <body>
@@ -376,7 +411,16 @@
     <div class="preview" id="preview" hidden><div class="ph"><b id="pvTitle"></b><button class="b mini" id="pvClose" title="Vorschau schließen">×</button></div><pre id="pvText"></pre></div>
     <textarea id="outB" readonly placeholder="Hier wächst das Sammel-Ergebnis mit jeder ausgelesenen Seite …"></textarea>
     <div class="actions">
-      <button class="b primary copy" id="btnCopyB" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></svg><span>Kopieren</span><span class="mark" id="markCopyB"></span></button>
+      <div class="splitWrap">
+        <div class="split">
+          <button class="b copy" id="btnCopyB" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></svg><span id="copyLabel">Kopieren</span><span class="mark" id="markCopyB"></span></button>
+          <button type="button" class="b caret" id="btnCopyMode" aria-haspopup="menu" aria-expanded="false" aria-controls="copyMenu" aria-label="Funktion des Kopieren-Buttons wählen" title="Funktion des Kopieren-Buttons wählen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <div class="drum" id="copyMenu" role="menu" aria-label="Kopieren-Button belegen" hidden>
+          <button type="button" role="menuitemradio" aria-checked="true" data-mode="plain"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></svg></span><span class="tx"><b>Nur Quellen</b><small>Einfaches Kopieren wie bisher</small></span><span class="dotsel"></span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-mode="guide"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg></span><span class="tx"><b>Mit Anleitung</b><small>Anweisungen und Aufgaben stehen am Anfang</small></span><span class="dotsel"></span></button>
+        </div>
+      </div>
       <div class="tiles">
         <button class="b tile" id="btnDownloadB" disabled title="Sammelergebnis herunterladen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg><span>Download</span></button>
         <button class="b tile" id="btnUndoB" disabled title="Letzte Quelle aus dem Sammelergebnis entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>

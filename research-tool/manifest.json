@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Recherche-Helfer → XML-Quellen",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "description": "Assisted-manuelles Werkzeug: liest NUR die aktuelle Seite (Web/PDF) aus und bereitet den Volltext als XML- oder Markdown-Quelle für den Prompt auf. Keine Automatisierung. Alt+Shift+R. Rechtsklick auf Markierung: als Quelle hinzufügen.",
   "minimum_chrome_version": "116",
   "permissions": [

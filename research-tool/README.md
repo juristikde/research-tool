@@ -23,6 +23,9 @@ Keine Automatisierung: Es wird **niemals automatisch** durch Suchergebnisse oder
 2. Auf jeder interessanten Seite: `Alt+Shift+R`
 3. Am Ende: „Kopieren“ → alle Quellen liegen als XML-Sammlung in der Zwischenablage
 
+## Kopieren-Button (2.9.0)
+Der Chevron rechts legt fest, ob der große Button **nur die Quellen** oder die Quellen **mit Anleitung** am Anfang kopiert. Die Wahl bleibt gespeichert und gilt auch für `Alt+Shift+C`. Download, „Zuletzt kopieren“ und das Kopieren einzelner Quellen bleiben ohne Anleitung.
+
 ## Auslesen im Detail
 - **Standard: gesamter sichtbarer Seitentext** (Body, nicht nur `<article>`)
 - Optional nur Hauptinhalt (`article`/`main`/Absatz-Cluster) oder nur die Textmarkierung

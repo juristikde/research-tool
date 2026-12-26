@@ -1,4 +1,4 @@
-import { DEFAULTS, SETTINGS_SCHEMA, PRESETS, PROMPT_TEMPLATES, mergeSettings, fmtInt, cleanUrl, isBlockedHost } from './common.js';
+import { DEFAULTS, SETTINGS_SCHEMA, PRESETS, PROMPT_TEMPLATES, withGuide, mergeSettings, fmtInt, cleanUrl, isBlockedHost } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const send = (msg) => chrome.runtime.sendMessage(msg).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
@@ -85,6 +85,7 @@ function syncQuick() {
   $('qCapChars').disabled = !on;
   $('qCapMethod').disabled = !on;
   if ($('qFmt')) $('qFmt').value = settings.exportMarkdown ? 'md' : 'xml';
+  syncCopyMode();
   // Einstellungs-Tab-Zeilen mitsynchronisieren, falls schon gebaut
   const rowOn = document.querySelector('[data-key="hardCapEnabled"] input');
   if (rowOn) rowOn.checked = on;
@@ -281,7 +282,7 @@ function wireCopy(btnId, markId, getText) {
     const ok = await copyText(getText());
     const m = $(markId);
     m.textContent = ok ? '✓' : '✗';
-    if (ok) burst($(btnId));
+    if (ok) burst($(btnId).closest('.split') || $(btnId));
     m.style.color = ok ? '#9be9a8' : '#ffb1ab';
     clearTimeout(m._t);
     m._t = setTimeout(() => { m.textContent = ''; }, 2000);
@@ -560,7 +561,42 @@ $('btnDownloadB').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   flash($('msgB'), `${md ? 'Markdown' : 'XML'}-Datei wird heruntergeladen …`);
 });
-wireCopy('btnCopyB', 'markCopyB', () => fullB);
+wireCopy('btnCopyB', 'markCopyB', () => withGuide(fullB, settings.copyMode));
+
+/* Geteilter Button: Der Chevron legt fest, was „Kopieren“ tut */
+const copyItems = [...document.querySelectorAll('#copyMenu [data-mode]')];
+function syncCopyMode() {
+  const mode = settings.copyMode === 'guide' ? 'guide' : 'plain';
+  setText($('copyLabel'), mode === 'guide' ? 'Kopieren + Anleitung' : 'Kopieren');
+  copyItems.forEach((i) => i.setAttribute('aria-checked', String(i.dataset.mode === mode)));
+  const sel = document.querySelector('[data-key="copyMode"] select');
+  if (sel) sel.value = mode;
+}
+function openCopyMenu(open) {
+  $('copyMenu').hidden = !open;
+  $('btnCopyMode').setAttribute('aria-expanded', String(open));
+  if (!open) return;
+  copyItems.find((i) => i.getAttribute('aria-checked') === 'true')?.focus({ preventScroll: true });
+  $('copyMenu').scrollIntoView?.({ block: 'nearest' });
+}
+$('btnCopyMode').addEventListener('click', () => openCopyMenu($('copyMenu').hidden));
+copyItems.forEach((i) => i.addEventListener('click', () => {
+  setSetting('copyMode', i.dataset.mode);
+  openCopyMenu(false);
+  $('btnCopyMode').focus();
+  flash($('msgB'), i.dataset.mode === 'guide' ? 'Kopieren setzt jetzt die Anleitung davor.' : 'Kopieren nimmt jetzt nur die Quellen.');
+}));
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.splitWrap')) openCopyMenu(false); });
+document.querySelector('.splitWrap').addEventListener('keydown', (e) => {
+  if ($('copyMenu').hidden) return;
+  if (e.key === 'Escape') { e.preventDefault(); openCopyMenu(false); $('btnCopyMode').focus(); }
+  else if (e.key === 'Tab') openCopyMenu(false);
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const n = copyItems.indexOf(document.activeElement);
+    copyItems[(n + (e.key === 'ArrowDown' ? 1 : -1) + copyItems.length) % copyItems.length].focus();
+  }
+});
 wireCopy('btnCopyLast', 'markCopyLast', () => $('lastB').value);
 
 async function doCleanup(msgEl) {

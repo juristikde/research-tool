@@ -40,6 +40,7 @@ export const DEFAULTS = {
   collapseRepeatedLines: true, // direkt aufeinanderfolgende identische Zeilen zusammenfassen
   includeLinks: false,       // Liste der Links der Seite als <links> anhängen
   maxLinks: 50,
+  copyMode: 'plain',         // Kopieren-Button: plain = nur Quellen | guide = mit Anleitung davor
   promptPrefix: '',          // Text vor den Quellen (z. B. Aufgabenstellung)
   promptSuffix: '',          // Text nach den Quellen (z. B. Frage / Ausgabeformat)
   xmlRoot: false,            // XML: alle Quellen in <quellen> … </quellen> einhüllen
@@ -211,6 +212,8 @@ export const SETTINGS_SCHEMA = [
   },
   {
     id: 'export', title: 'Export (XML)', items: [
+      { key: 'copyMode', label: 'Funktion des Kopieren-Buttons', type: 'select', options: [{ v: 'plain', l: 'Nur Quellen' }, { v: 'guide', l: 'Mit Anleitung' }],
+        help: 'Gilt für den großen Kopieren-Button und Alt+Shift+C. „Mit Anleitung“ setzt die Anweisungen und Aufgaben an den Anfang.', keywords: 'kopieren anleitung anweisung frage chevron' },
       { key: 'promptPrefix', label: 'Text vor den Quellen (Prompt-Anfang)', type: 'text', maxLen: 4000,
         help: 'Wird beim Kopieren und Download vor die Quellen gesetzt, z. B. die Aufgabenstellung oder <aufgabe>…</aufgabe>. Platzhalter: {datum}, {uhrzeit}, {anzahl}, {zeichen}, {token}, {quellenliste}.', keywords: 'prompt anfang prefix aufgabe anweisung vorlage template' },
       { key: 'promptSuffix', label: 'Text nach den Quellen (Prompt-Ende)', type: 'text', maxLen: 4000,
@@ -378,6 +381,14 @@ export function expandVars(text, blocks) {
   };
   return String(text || '').replace(/\{(datum|uhrzeit|anzahl|zeichen|token|quellenliste)\}/g, (m, k) => map[k]);
 }
+
+/** Anleitung, die im Modus „Mit Anleitung“ vor die Quellen gesetzt wird. */
+export const ANLEITUNG = `  <anweisungen-und-aufgaben>
+    <anweisung><![CDATA[Beantworte bitte die <frage> nur mithilfe der nachstehenden Quellen. Du zitierst die Quellen genau bei Angabe von Informationen aus diesen.]]></anweisung>
+    <frage></frage>
+    <tooluse>Du verwendest keine Tools.</tooluse>
+  </anweisungen-und-aufgaben>`;
+export const withGuide = (text, mode) => (text && mode === 'guide' ? `${ANLEITUNG}\n\n${text}` : text);
 
 export function buildExport(blocks, asMarkdown, opts = {}) {
   if (!blocks.length) return '';

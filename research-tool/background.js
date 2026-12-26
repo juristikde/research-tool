@@ -2,7 +2,7 @@
  * Assisted-manuell: NUR die aktuelle Seite auslesen (niemals automatisch durch Links/Suchergebnisse gehen).
  * Der gesamte Stand wird laufend in chrome.storage.local gesichert. */
 import {
-  DEFAULTS, mergeSettings, cleanUrl, isPdfUrl, xmlLength, estimateTokens,
+  DEFAULTS, withGuide, mergeSettings, cleanUrl, isPdfUrl, xmlLength, estimateTokens,
   limitFor, applyLimit, cleanupBlocks, fmtInt, sleep, buildExport, cleanPageText, collapseRepeats, redactSensitive, isBlockedHost, fitToBudget,
 } from './common.js';
 
@@ -588,7 +588,7 @@ async function headCheckViaGet(url) {
 async function copyAllToClipboard() {
   await ready();
   if (!activeB().length) return { ok: false, error: 'Keine eingeschaltete Quelle vorhanden.' };
-  const text = buildExport(activeB(), !!mem.settings.exportMarkdown, xmlOpts(true));
+  const text = withGuide(buildExport(activeB(), !!mem.settings.exportMarkdown, xmlOpts(true)), mem.settings.copyMode);
   await ensureOffscreen();
   let r;
   try { r = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'copyText', text }); } catch (e) { return { ok: false, error: errMsg(e) }; }
@@ -1003,7 +1003,7 @@ chrome.commands.onCommand.addListener(async (cmd) => {
   if (cmd === 'copy-all') {
     const r = await copyAllToClipboard();
     try { chrome.action.setBadgeText({ text: r.ok ? '⧉' : '!' }); setTimeout(() => updateBadge(), 1500); } catch (_) { /* ignore */ }
-    await showToast(r.ok ? `⧉ ${activeB().length} Quellen kopiert · ≈ ${fmtInt(tokensNow())} Token` : `! ${r.error}`, r.ok ? 'ok' : 'err');
+    await showToast(r.ok ? `⧉ ${activeB().length} Quellen kopiert${mem.settings.copyMode === 'guide' ? ' (mit Anleitung)' : ''} · ≈ ${fmtInt(tokensNow())} Token` : `! ${r.error}`, r.ok ? 'ok' : 'err');
     return;
   }
   if (cmd === 'undo-last') {
